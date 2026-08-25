@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Chat Room</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    h2 { margin-bottom: 10px; }
+    #messages { border: 1px solid #ccc; height: 300px; overflow-y: scroll; padding: 10px; margin-bottom: 10px; }
+    #messageInput { width: 70%; padding: 8px; }
+    #sendBtn { width: 20%; padding: 8px; }
+    #header { margin-bottom: 20px; }
+  </style>
+</head>
+<body>
+  <div id="header">
+    <h2>Conversation: {{ conversation_id }}</h2>
+    <p>Welcome! You are connected to this chat room.</p>
+  </div>
+
+  <div id="messages"></div>
+  <input type="text" id="messageInput" placeholder="Type a message...">
+  <button id="sendBtn">Send</button>
+
+  <script>
+    // ✅ Get JWT token from localStorage
+    const token = localStorage.getItem("access");
+    if (!token) {
+      alert("You must log in first!");
+      window.location.href = "/login/";
+    }
+
+    // ✅ Use dynamic conversation_id injected by Django
+    const conversationId = "{{ conversation_id }}";
+
+    // ✅ Connect to WebSocket
+    const socket = new WebSocket(`ws://127.0.0.1:8000/ws/chat/${conversationId}/?token=${token}`);
+
+    socket.onopen = () => {
+      console.log("Connected to chat server");
+    };
+
+    socket.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      const messagesDiv = document.getElementById("messages");
+      messagesDiv.innerHTML += `<p><b>${data.sender}:</b> ${data.message}</p>`;
+      messagesDiv.scrollTop = messagesDiv.scrollHeight; // auto-scroll
+    };
+
+    socket.onclose = () => {
+      console.log("Disconnected from chat server");
+    };
+
+    document.getElementById("sendBtn").onclick = () => {
+      const msg = document.getElementById("messageInput").value;
+      if (msg.trim() !== "") {
+        socket.send(JSON.stringify({ message: msg }));
+        document.getElementById("messageInput").value = "";
+      }
+    };
+  </script>
+</body>
+</html>

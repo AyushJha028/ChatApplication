@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Conversations</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    h2 { margin-bottom: 10px; }
+    ul { list-style-type: none; padding: 0; }
+    li { margin: 5px 0; }
+    a { text-decoration: none; color: #007BFF; }
+    a:hover { text-decoration: underline; }
+    form { margin-top: 20px; }
+    input, button { padding: 8px; margin: 5px 0; }
+    button { background-color: #28a745; color: white; border: none; cursor: pointer; }
+    button:hover { background-color: #218838; }
+  </style>
+</head>
+<body>
+  <h2>Select a Conversation</h2>
+  <ul>
+    {% for convo in conversations %}
+      <li>
+        <a href="/chat/{{ convo.id }}/">{{ convo.name }}</a>
+      </li>
+    {% empty %}
+      <li>No conversations yet. Create one below!</li>
+    {% endfor %}
+  </ul>
+
+  <h3>Create a New Conversation</h3>
+  <form id="createConversationForm">
+    <input type="text" id="conversationName" placeholder="Conversation name" required>
+    <button type="submit">Create</button>
+  </form>
+
+  <script>
+    document.getElementById("createConversationForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const token = localStorage.getItem("access");
+      if (!token) {
+        alert("You must log in first!");
+        window.location.href = "/login/";
+        return;
+      }
+
+      const response = await fetch("/conversations/api/", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + token
+        },
+        body: JSON.stringify({ name: document.getElementById("conversationName").value })
+      });
+
+      if (response.ok) {
+        alert("Conversation created!");
+        window.location.reload(); // reload to show new conversation in list
+      } else {
+        alert("Failed to create conversation.");
+      }
+    });
+  </script>
+</body>
+</html>
